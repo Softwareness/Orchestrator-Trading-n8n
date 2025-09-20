@@ -1,0 +1,114 @@
+{
+  "server": {
+    "url": "http://host.docker.internal:8080/mcp",
+    "auth": { "type": "bearer", "tokenEnv": "TELEGRAM_MCP_API_KEY" },
+    "transport": "http_streamable",
+    "protocolVersion": "2024-11-05",
+    "notes": [
+      "Use POST /mcp with Content-Type: application/json and Accept: text/event-stream",
+      "CORS/OPTIONS handled; browser clients (n8n) supported"
+    ]
+  },
+  "tools": [
+    { "name": "ping", "description": "Health-check tool", "input": { "name": "string" }, "returns": "json" },
+
+    { "name": "list_chats", "description": "List chats with basic metadata", "input": { "chat_type": "string|null (user|group|channel)", "limit": "integer (default 20)" }, "returns": "text" },
+    { "name": "get_chats", "description": "Paginated list of chats", "input": { "page": "integer (default 1)", "page_size": "integer (default 20)" }, "returns": "text" },
+    { "name": "get_chat", "description": "Detailed chat info", "input": { "chat_id": "integer" }, "returns": "text" },
+
+    { "name": "list_messages", "description": "Recent messages with optional filters", "input": { "chat_id": "integer", "limit": "integer (default 20)", "search_query": "string|null", "from_date": "YYYY-MM-DD|null", "to_date": "YYYY-MM-DD|null" }, "returns": "text" },
+    { "name": "get_messages", "description": "Paginated messages", "input": { "chat_id": "integer", "page": "integer (default 1)", "page_size": "integer (default 20)" }, "returns": "text" },
+    { "name": "get_message_context", "description": "Context around a message", "input": { "chat_id": "integer", "message_id": "integer", "context_size": "integer (default 3)" }, "returns": "text" },
+    { "name": "search_messages", "description": "Search messages in chat", "input": { "chat_id": "integer", "query": "string", "limit": "integer (default 20)" }, "returns": "text" },
+    { "name": "get_history", "description": "Full history up to limit", "input": { "chat_id": "integer", "limit": "integer (default 100)" }, "returns": "text" },
+
+    { "name": "send_message", "description": "Send message", "input": { "chat_id": "integer", "message": "string" }, "returns": "text" },
+    { "name": "reply_to_message", "description": "Reply to a message", "input": { "chat_id": "integer", "message_id": "integer", "text": "string" }, "returns": "text" },
+    { "name": "forward_message", "description": "Forward message to another chat", "input": { "from_chat_id": "integer", "message_id": "integer", "to_chat_id": "integer" }, "returns": "text" },
+    { "name": "edit_message", "description": "Edit a sent message", "input": { "chat_id": "integer", "message_id": "integer", "new_text": "string" }, "returns": "text" },
+    { "name": "delete_message", "description": "Delete a message", "input": { "chat_id": "integer", "message_id": "integer" }, "returns": "text" },
+    { "name": "pin_message", "description": "Pin a message", "input": { "chat_id": "integer", "message_id": "integer" }, "returns": "text" },
+    { "name": "unpin_message", "description": "Unpin a message", "input": { "chat_id": "integer", "message_id": "integer" }, "returns": "text" },
+    { "name": "get_pinned_messages", "description": "List pinned messages", "input": { "chat_id": "integer" }, "returns": "text" },
+    { "name": "mark_as_read", "description": "Mark chat messages read", "input": { "chat_id": "integer" }, "returns": "text" },
+
+    { "name": "send_file", "description": "Send local file path", "input": { "chat_id": "integer", "file_path": "string (absolute)", "caption": "string|null" }, "returns": "text" },
+    { "name": "download_media", "description": "Download media from message", "input": { "chat_id": "integer", "message_id": "integer", "file_path": "string (absolute)" }, "returns": "text" },
+    { "name": "get_media_info", "description": "Inspect media info", "input": { "chat_id": "integer", "message_id": "integer" }, "returns": "text" },
+    { "name": "send_voice", "description": "Send .ogg/.opus voice note", "input": { "chat_id": "integer", "file_path": "string" }, "returns": "text" },
+
+    { "name": "get_me", "description": "Current user info", "input": {}, "returns": "json" },
+    { "name": "update_profile", "description": "Update name/bio", "input": { "first_name": "string|null", "last_name": "string|null", "about": "string|null" }, "returns": "text" },
+    { "name": "set_profile_photo", "description": "Set profile photo", "input": { "file_path": "string" }, "returns": "text" },
+    { "name": "delete_profile_photo", "description": "Delete profile photo", "input": {}, "returns": "text" },
+
+    { "name": "list_contacts", "description": "List contacts", "input": {}, "returns": "text" },
+    { "name": "search_contacts", "description": "Search contacts", "input": { "query": "string" }, "returns": "text" },
+    { "name": "get_contact_ids", "description": "List contact IDs", "input": {}, "returns": "text" },
+    { "name": "add_contact", "description": "Add contact", "input": { "phone": "string", "first_name": "string", "last_name": "string (optional)" }, "returns": "text" },
+    { "name": "delete_contact", "description": "Delete contact", "input": { "user_id": "integer" }, "returns": "text" },
+    { "name": "block_user", "description": "Block user", "input": { "user_id": "integer" }, "returns": "text" },
+    { "name": "unblock_user", "description": "Unblock user", "input": { "user_id": "integer" }, "returns": "text" },
+    { "name": "get_blocked_users", "description": "List blocked users", "input": {}, "returns": "json" },
+    { "name": "import_contacts", "description": "Bulk import contacts", "input": { "contacts": "array of {phone, first_name, last_name?}" }, "returns": "text" },
+    { "name": "export_contacts", "description": "Export contacts JSON", "input": {}, "returns": "json" },
+
+    { "name": "create_group", "description": "Create group and add users", "input": { "title": "string", "user_ids": "array<integer>" }, "returns": "text" },
+    { "name": "create_channel", "description": "Create channel/supergroup", "input": { "title": "string", "about": "string (optional)", "megagroup": "boolean (default false)" }, "returns": "text" },
+    { "name": "invite_to_group", "description": "Invite users to channel/group", "input": { "group_id": "integer", "user_ids": "array<integer>" }, "returns": "text" },
+    { "name": "leave_chat", "description": "Leave channel/group", "input": { "chat_id": "integer" }, "returns": "text" },
+
+    { "name": "edit_chat_title", "description": "Edit chat title", "input": { "chat_id": "integer", "title": "string" }, "returns": "text" },
+    { "name": "edit_chat_photo", "description": "Edit chat photo", "input": { "chat_id": "integer", "file_path": "string" }, "returns": "text" },
+    { "name": "delete_chat_photo", "description": "Delete chat photo", "input": { "chat_id": "integer" }, "returns": "text" },
+
+    { "name": "get_invite_link", "description": "Get invite link", "input": { "chat_id": "integer" }, "returns": "text" },
+    { "name": "export_chat_invite", "description": "Export invite link", "input": { "chat_id": "integer" }, "returns": "text" },
+    { "name": "import_chat_invite", "description": "Join via invite hash", "input": { "hash": "string (+ optional)" }, "returns": "text" },
+    { "name": "join_chat_by_link", "description": "Join via full link", "input": { "link": "string" }, "returns": "text" },
+
+    { "name": "get_participants", "description": "List participants", "input": { "chat_id": "integer" }, "returns": "text" },
+    { "name": "promote_admin", "description": "Promote admin", "input": { "group_id": "integer", "user_id": "integer", "rights": "object (optional)" }, "returns": "text" },
+    { "name": "demote_admin", "description": "Demote admin", "input": { "group_id": "integer", "user_id": "integer" }, "returns": "text" },
+    { "name": "ban_user", "description": "Ban user", "input": { "chat_id": "integer", "user_id": "integer" }, "returns": "text" },
+    { "name": "unban_user", "description": "Unban user", "input": { "chat_id": "integer", "user_id": "integer" }, "returns": "text" },
+    { "name": "get_admins", "description": "List admins", "input": { "chat_id": "integer" }, "returns": "text" },
+    { "name": "get_banned_users", "description": "List banned users", "input": { "chat_id": "integer" }, "returns": "text" },
+
+    { "name": "get_recent_actions", "description": "Recent admin actions", "input": { "chat_id": "integer" }, "returns": "json" },
+    { "name": "get_pinned_messages", "description": "Get pinned messages", "input": { "chat_id": "integer" }, "returns": "text" },
+
+    { "name": "get_user_photos", "description": "Get user profile photos", "input": { "user_id": "integer", "limit": "integer (default 10)" }, "returns": "json" },
+    { "name": "get_user_status", "description": "User online status", "input": { "user_id": "integer" }, "returns": "text" },
+
+    { "name": "mute_chat", "description": "Mute notifications", "input": { "chat_id": "integer" }, "returns": "text" },
+    { "name": "unmute_chat", "description": "Unmute notifications", "input": { "chat_id": "integer" }, "returns": "text" },
+    { "name": "archive_chat", "description": "Archive chat", "input": { "chat_id": "integer" }, "returns": "text" },
+    { "name": "unarchive_chat", "description": "Unarchive chat", "input": { "chat_id": "integer" }, "returns": "text" },
+
+    { "name": "get_sticker_sets", "description": "List sticker sets", "input": {}, "returns": "json" },
+    { "name": "send_sticker", "description": "Send .webp sticker", "input": { "chat_id": "integer", "file_path": "string (.webp)" }, "returns": "text" },
+    { "name": "get_gif_search", "description": "Search GIFs", "input": { "query": "string", "limit": "integer (default 10)" }, "returns": "json" },
+    { "name": "send_gif", "description": "Send GIF by document ID", "input": { "chat_id": "integer", "gif_id": "integer (document id)" }, "returns": "text" },
+
+    { "name": "get_privacy_settings", "description": "Get privacy settings (last seen, etc.)", "input": {}, "returns": "text" },
+    { "name": "set_privacy_settings", "description": "Set privacy rules", "input": { "key": "string (status|phone|profile_photo)", "allow_users": "array<int>|null", "disallow_users": "array<int>|null" }, "returns": "text" },
+
+    { "name": "resolve_username", "description": "Resolve @username", "input": { "username": "string" }, "returns": "text" },
+    { "name": "search_public_chats", "description": "Search public chats/bots", "input": { "query": "string" }, "returns": "json" },
+
+    { "name": "get_direct_chat_by_contact", "description": "Find direct chat by contact query", "input": { "contact_query": "string" }, "returns": "text" },
+    { "name": "get_contact_chats", "description": "List chats with specific contact", "input": { "contact_id": "integer" }, "returns": "text" },
+    { "name": "get_last_interaction", "description": "Most recent message with contact", "input": { "contact_id": "integer" }, "returns": "text" }
+  ],
+  "commonErrors": [
+    { "code": -32601, "when": "Unknown tool/method", "message": "Method not found" },
+    { "code": -32602, "when": "Invalid or missing params", "message": "Invalid params" },
+    { "code": -32603, "when": "Runtime error (e.g., Telethon failure)", "message": "Tool execution error" }
+  ],
+  "usageHints": [
+    "Most tools return human-readable text; parse as needed.",
+    "IDs for channels/supergroups often use negative '-100' prefixed values.",
+    "For media workflows: download via download_media or, in the local monitor, use media_url provided by the webhook."
+  ]
+}

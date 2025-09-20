@@ -1,0 +1,186 @@
+{
+  "server": {
+    "url": "http://host.docker.internal:8081/mcp",
+    "auth": { "type": "bearer", "tokenEnv": "METAAPI_MCP_API_KEY" },
+    "transport": "http_streamable",
+    "protocolVersion": "2024-11-05",
+    "notes": [
+      "Use POST /mcp with Content-Type: application/json and Accept: text/event-stream",
+      "CORS/OPTIONS handled; browser clients (n8n) supported",
+      "account_id must be the UUID (not the numeric login). If omitted, DEFAULT_ACCOUNT_ID is used."
+    ]
+  },
+  "tools": [
+    {
+      "name": "ping",
+      "description": "Health-check tool returning a greeting.",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "name": { "type": "string", "description": "Your name" } },
+        "required": ["name"]
+      },
+      "returns": { "type": "json", "shape": { "ok": "boolean", "message": "string" } },
+      "exampleParams": { "name": "n8n" }
+    },
+    {
+      "name": "list_accounts",
+      "description": "List MetaAPI accounts visible to the provided METAAPI_TOKEN.",
+      "inputSchema": { "type": "object", "properties": {} },
+      "returns": {
+        "type": "json",
+        "shape": [{ "id": "uuid", "name": "string", "login": "string|number", "server": "string", "platform": "string|null", "state": "string" }]
+      },
+      "notes": ["Copy the 'id' (UUID) to use as account_id in other tools."]
+    },
+    {
+      "name": "get_account_info",
+      "description": "Get account info (balance, equity, margin, leverage, etc.).",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "account_id": { "type": ["string", "null"], "description": "UUID; defaults to DEFAULT_ACCOUNT_ID if omitted" } }
+      },
+      "returns": { "type": "json", "shape": { "platform": "string", "server": "string", "balance": "number", "equity": "number", "margin": "number", "freeMargin": "number", "leverage": "number", "login": "number", "currency": "string", "...": "..." } },
+      "errors": ["-32603 Tool execution error: Trading account with id <login> not found — occurs if a login (e.g., 11044429) is passed instead of the UUID."]
+    },
+    {
+      "name": "get_positions",
+      "description": "List open positions.",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "account_id": { "type": ["string", "null"] } }
+      },
+      "returns": {
+        "type": "json",
+        "shape": [{ "id": "string", "symbol": "string", "type": "string", "side": "string", "volume": "number", "open_price": "number|null", "current_price": "number|null", "stop_loss": "number|null", "take_profit": "number|null", "profit": "number|null", "...": "..." }]
+      }
+    },
+    {
+      "name": "get_symbol_price",
+      "description": "Get current price for a symbol (e.g., 'EURUSD').",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "symbol": { "type": "string" },
+          "account_id": { "type": ["string", "null"] }
+        },
+        "required": ["symbol"]
+      },
+      "returns": {
+        "type": "json",
+        "shape": { "symbol": "string", "bid": "number|null", "ask": "number|null", "spread": "number|null", "time": "string|null", "raw_price": "string|null" }
+      },
+      "notes": ["On demo accounts, bid/ask/spread may be null; raw_price string is provided for debugging."]
+    },
+    {
+      "name": "place_market_order",
+      "description": "Place a market order; optionally add stop loss and take profit.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "symbol": { "type": "string" },
+          "side": { "type": "string", "enum": ["buy", "sell"] },
+          "volume": { "type": "number" },
+          "stop_loss": { "type": ["number", "null"] },
+          "take_profit": { "type": ["number", "null"] },
+          "account_id": { "type": ["string", "null"] }
+        },
+        "required": ["symbol", "side", "volume"]
+      },
+      "returns": {
+        "type": "json",
+        "shape": { "order_id": "string|null", "symbol": "string", "side": "string", "volume": "number", "stop_loss": "number|null", "take_profit": "number|null", "status": "placed" }
+      },
+      "notes": ["Stops are added after a brief delay by modifying the position if provided."]
+    },
+    {
+      "name": "get_orders",
+      "description": "List pending/working orders.",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "account_id": { "type": ["string", "null"] } }
+      },
+      "returns": {
+        "type": "json",
+        "shape": [{ "id": "string", "symbol": "string", "type": "string", "side": "string", "volume": "number", "open_price": "number|null", "stop_loss": "number|null", "take_profit": "number|null", "comment": "string|null" }]
+      }
+    },
+    {
+      "name": "cancel_order",
+      "description": "Cancel a pending order.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "order_id": { "type": "string" },
+          "account_id": { "type": ["string", "null"] }
+        },
+        "required": ["order_id"]
+      },
+      "returns": { "type": "json", "shape": { "order_id": "string", "status": "cancelled", "result": "string" } }
+    },
+    {
+      "name": "modify_order",
+      "description": "Modify a pending order (volume, stop loss, take profit).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "order_id": { "type": "string" },
+          "volume": { "type": ["number", "null"] },
+          "stop_loss": { "type": ["number", "null"] },
+          "take_profit": { "type": ["number", "null"] },
+          "account_id": { "type": ["string", "null"] }
+        },
+        "required": ["order_id"]
+      },
+      "returns": {
+        "type": "json",
+        "shape": { "order_id": "string", "modifications": "object", "status": "modified", "result": "string" }
+      }
+    },
+    {
+      "name": "modify_position",
+      "description": "Modify an existing position’s stops.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "position_id": { "type": "string" },
+          "stop_loss": { "type": ["number", "null"] },
+          "take_profit": { "type": ["number", "null"] },
+          "account_id": { "type": ["string", "null"] }
+        },
+        "required": ["position_id"]
+      },
+      "returns": {
+        "type": "json",
+        "shape": { "position_id": "string", "stop_loss": "number|null", "take_profit": "number|null", "status": "modified", "result": "string" }
+      }
+    },
+    {
+      "name": "close_position",
+      "description": "Close a position fully or partially.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "position_id": { "type": "string" },
+          "volume": { "type": ["number", "null"], "description": "If omitted, closes full position" },
+          "account_id": { "type": ["string", "null"] }
+        },
+        "required": ["position_id"]
+      },
+      "returns": {
+        "type": "json",
+        "shape": { "position_id": "string", "volume": "number|null", "status": "closed", "result": "string" }
+      }
+    }
+  ],
+  "commonErrors": [
+    { "code": -32601, "when": "Unknown tool or method", "message": "Method not found" },
+    { "code": -32602, "when": "Invalid or missing params", "message": "Invalid params" },
+    { "code": -32603, "when": "Runtime error (e.g., invalid account_id/UUID). Example: 'Trading account with id <login> not found'", "message": "Tool execution error" }
+  ],
+  "usageHints": [
+    "Always pass account_id as UUID from list_accounts; do not pass numeric login.",
+    "Leave account_id empty to use DEFAULT_ACCOUNT_ID.",
+    "For demo accounts, price fields can be null; use raw_price for diagnostics.",
+    "HTTP headers: Authorization: Bearer metaapi-mcp-secret-key-2024; Content-Type: application/json; Accept: text/event-stream"
+  ]
+}

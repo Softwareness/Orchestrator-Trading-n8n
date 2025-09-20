@@ -1,0 +1,39 @@
+[
+    {
+        "headers": {
+            "host": "n8n:5678",
+            "accept": "*/*",
+            "accept-encoding": "gzip, deflate",
+            "connection": "keep-alive",
+            "content-type": "application/json",
+            "user-agent": "telegram-monitor/1.0",
+            "x-webhook-secret": "dev-secret",
+            "content-length": "371"
+        },
+        "params": {},
+        "query": {},
+        "body": {
+            "provider": "telegram",
+            "event_type": "new_message",
+            "channel_id": "-1002883579939",
+            "message_id": "1220",
+            "text": "test",
+            "timestamp": "2025-09-19T09:53:50+00:00",
+            "has_media": false,
+            "has_photo": false,
+            "is_edit": false,
+            "telegram_mcp_info": {
+                "channel_id": "-1002883579939",
+                "message_id": "1220",
+                "action": "get_messages",
+                "parameters": {
+                    "chat_id": "-1002883579939",
+                    "limit": 1,
+                    "offset_id": 1220
+                }
+            }
+        },
+        "webhookUrl": "http://localhost:5678/webhook/telegram-monitor",
+        "executionMode": "production"
+    }
+]
